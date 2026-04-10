@@ -1,5 +1,6 @@
 import os
 
+from typing import List 
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 
@@ -14,9 +15,19 @@ from langchain_core.messages import HumanMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 from tavily import TavilyClient
 
+class source(BaseModel):
+    """Schema for a source used by the agent"""
+    url:str = Field(description="The url of the source")
+
+class AgentResponse(BaseModel):
+    """Schema for the agent response with answer and sources"""
+    answer:str = Field(description="The agent's answer to the query")
+    sources:List[source] = Field(default_factory=list, description="List of the sources to generate the answer")
+
+
+
+
 tavily = TavilyClient()
-
-
 @tool
 def search(query: str) -> str:
     """
@@ -29,11 +40,8 @@ def search(query: str) -> str:
     return tavily.search(query=query)
 
 
-llm = ChatGoogleGenerativeAI(model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"))
-tools = [search]
-agent = create_agent(llm, tools=tools)
 model = ChatGoogleGenerativeAI(model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"))
-agent = create_agent(model, tools=[search])
+agent = create_agent(model, tools=[search], response_format=AgentResponse)
 
 
 def main():
